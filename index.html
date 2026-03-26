@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRISM Scout — AI-Assisted Development Session</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:          #0a0a0f;
+    --surface:     #0f0f1a;
+    --surface2:    #141420;
+    --border:      #1e1b4b;
+    --border-soft: #1e293b;
+    --text:        #e2e8f0;
+    --text-muted:  #64748b;
+    --text-dim:    #334155;
+    --indigo:      #6366f1;
+    --indigo-soft: #4338ca22;
+    --green:       #22d3ee;
+    --green-soft:  #0d1f26;
+    --amber:       #f59e0b;
+    --red:         #ef4444;
+    --red-soft:    #3f000022;
+    --code-bg:     #0f172a;
+    --human-bg:    #0f1629;
+    --human-border:#2d3a6b;
+    --claude-bg:   #0c1a0c;
+    --claude-border:#1a3a1a;
+    --tool-bg:     #13131f;
+    --tool-border: #2a2a40;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    background: linear-gradient(135deg, #0f0f1a 0%, #1a0a2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px;
+  }
+  .page-header .eyebrow {
+    font-size: 11px;
+    letter-spacing: .2em;
+    color: var(--indigo);
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .page-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 12px;
+  }
+  .page-header .subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 680px;
+    line-height: 1.65;
+    margin-bottom: 24px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid;
+    letter-spacing: .05em;
+  }
+  .tag-indigo { color: var(--indigo); border-color: #4338ca44; background: #4338ca11; }
+  .tag-green  { color: var(--green);  border-color: #0891b244; background: #0891b211; }
+  .tag-amber  { color: var(--amber);  border-color: #d9770644; background: #d9770611; }
+
+  /* ── CONTEXT BANNER ── */
+  .context-banner {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 20px 48px;
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .context-item { font-size: 13px; color: var(--text-muted); }
+  .context-item strong { color: var(--text); font-weight: 600; }
+
+  /* ── MAIN LAYOUT ── */
+  .session {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── SECTION LABEL ── */
+  .phase-label {
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-dim);
+    padding: 28px 0 12px;
+    border-bottom: 1px solid #1a1a2a;
+    margin-bottom: 24px;
+  }
+
+  /* ── MESSAGE BLOCKS ── */
+  .msg {
+    margin-bottom: 20px;
+    border-radius: 12px;
+    border: 1px solid;
+    overflow: hidden;
+  }
+  .msg-human {
+    background: var(--human-bg);
+    border-color: var(--human-border);
+  }
+  .msg-claude {
+    background: var(--claude-bg);
+    border-color: var(--claude-border);
+  }
+
+  .msg-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .msg-human .msg-header {
+    border-color: var(--human-border);
+    color: #93a8f4;
+    background: #0c1225;
+  }
+  .msg-claude .msg-header {
+    border-color: var(--claude-border);
+    color: #6bc47a;
+    background: #0a180a;
+  }
+  .msg-header .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .msg-human .dot  { background: #6366f1; }
+  .msg-claude .dot { background: #22c55e; }
+
+  .msg-body {
+    padding: 18px 20px;
+  }
+
+  /* ── TOOL INVOCATIONS ── */
+  .tools {
+    padding: 10px 20px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tool-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    background: var(--tool-bg);
+    border: 1px solid var(--tool-border);
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+  .tool-chip .tool-icon { color: #4ade80; font-size: 10px; }
+  .tool-chip .tool-result { color: var(--text-dim); margin-left: 4px; }
+  .tool-chip.skill-chip { color: #a78bfa; border-color: #4c1d9533; background: #1e0a3c; }
+  .tool-chip.skill-chip .tool-icon { color: #a78bfa; }
+
+  /* ── INLINE TYPOGRAPHY ── */
+  .msg-body p { margin-bottom: 12px; }
+  .msg-body p:last-child { margin-bottom: 0; }
+
+  .msg-body strong { color: #f1f5f9; font-weight: 600; }
+  .msg-body em { color: #94a3b8; font-style: italic; }
+
+  .msg-body code {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    background: var(--code-bg);
+    color: #93c5fd;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid #1e293b;
+  }
+
+  .msg-body pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .msg-body pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .msg-body pre .kw  { color: #c084fc; }
+  .msg-body pre .fn  { color: #60a5fa; }
+  .msg-body pre .st  { color: #86efac; }
+  .msg-body pre .cm  { color: #475569; }
+  .msg-body pre .nb  { color: #fb923c; }
+
+  .msg-body ol, .msg-body ul {
+    padding-left: 22px;
+    margin-bottom: 12px;
+  }
+  .msg-body li { margin-bottom: 6px; }
+
+  /* ── PIPELINE DIAGRAM ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--code-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 12px 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pipeline-phase {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .pipeline-existing { color: #64748b; background: #1e293b22; border: 1px solid #1e293b; }
+  .pipeline-new      { color: #22d3ee; background: #0d1f26;   border: 1px solid #164e63; font-weight: 700; }
+  .pipeline-arrow { color: var(--text-dim); font-size: 13px; padding: 0 2px; }
+  .pipeline-new::after { content: ' ← NEW'; font-size: 10px; color: #0ea5e9; }
+
+  /* ── REDACTION ── */
+  .redacted {
+    display: inline-block;
+    background: #1e1b4b22;
+    border: 1px solid #312e81;
+    border-radius: 3px;
+    color: #6366f180;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    padding: 0 5px;
+    vertical-align: middle;
+    letter-spacing: .03em;
+  }
+
+  /* ── OPTION CARDS ── */
+  .options { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+  .option-card {
+    border-radius: 8px;
+    border: 1px solid var(--border-soft);
+    background: #0d0d1a;
+    padding: 14px 16px;
+  }
+  .option-card.recommended {
+    border-color: #22d3ee44;
+    background: var(--green-soft);
+  }
+  .option-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .option-card.recommended .option-title { color: #22d3ee; }
+  .rec-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: #0e7490;
+    background: #164e63;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .option-tradeoffs {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .option-tradeoffs em { font-style: normal; color: #475569; }
+
+  /* ── Q&A LABEL ── */
+  .qa-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  /* ── OUTCOME BOX ── */
+  .outcome {
+    background: #0d1f26;
+    border: 1px solid #164e63;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  .outcome strong { color: #22d3ee; }
+
+  /* ── DIVIDER ── */
+  .msg-divider { border: none; border-top: 1px dashed #1e293b; margin: 8px 0; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--text-dim);
+    font-size: 12px;
+    border-top: 1px solid var(--border-soft);
+  }
+  footer a { color: var(--indigo); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    .page-header, .context-banner { padding: 24px 20px; }
+    .session { padding: 24px 16px 60px; }
+    .context-banner { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── PAGE HEADER ─────────────────────────────────────────────── -->
+<div class="page-header">
+  <div class="eyebrow">PRISM Scout — Development Session Log</div>
+  <h1>Designing a False-Positive Verification Layer</h1>
+  <p class="subtitle">
+    A collaborative session between a developer and Claude — diagnosing a false positive in a
+    security scanner's output, then designing and agreeing on a feature to fix it systematically.
+    The human drives all decisions; Claude researches, proposes, and structures.
+  </p>
+  <div class="tags">
+    <span class="tag tag-indigo">Security Tooling</span>
+    <span class="tag tag-indigo">Python</span>
+    <span class="tag tag-green">AI-Assisted Design</span>
+    <span class="tag tag-green">Brainstorming Workflow</span>
+    <span class="tag tag-amber">LLM Integration</span>
+  </div>
+</div>
+
+<!-- ── CONTEXT BANNER ─────────────────────────────────────────── -->
+<div class="context-banner">
+  <div class="context-item"><strong>Project</strong><br>PRISM Scout — passive security recon tool</div>
+  <div class="context-item"><strong>Session type</strong><br>Bug investigation → feature design</div>
+  <div class="context-item"><strong>Outcome</strong><br>Spec written, committed to repo</div>
+  <div class="context-item"><strong>Redactions</strong><br>Target domain &amp; service names removed for privacy</div>
+</div>
+
+<!-- ── SESSION ────────────────────────────────────────────────── -->
+<div class="session">
+
+  <div class="phase-label">Phase 1 — Investigation</div>
+
+  <!-- Human 1 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Please read the PRISM Scout report and see the critical warning about API. I tried independently verifying if this is an actual exposure or not. I tried using developer tools to locate the file, but I can't find that either. Can you independently verify the finding is true, or a false positive?</p>
+    </div>
+  </div>
+
+  <!-- Claude 1 -->
+  <div class="msg msg-claude">
+    <div class="tools">
+      <span class="tool-chip"><span class="tool-icon">↳</span> Read <strong>1</strong> file</span>
+      <span class="tool-chip"><span class="tool-icon">↳</span> Fetch <code><span class="redacted">cdn.&lt;redacted&gt;/agent/static/…/&lt;redacted&gt;.js</span></code> <span class="tool-result">533.7 KB · 200 OK</span></span>
+      <span class="tool-chip"><span class="tool-icon">↳</span> Fetch <code><span class="redacted">https://app.&lt;redacted&gt;</span></code> <span class="tool-result">3.7 KB · 200 OK</span></span>
+    </div>
+    <div class="msg-body">
+      <p>The critical finding is in <code><span class="redacted">&lt;redacted&gt;.js</span></code> from <code><span class="redacted">cdn.&lt;redacted&gt;</span></code>. Let me fetch that file to verify what's actually there.</p>
+      <hr class="msg-divider">
+      <p>The <code><span class="redacted">&lt;redacted&gt;.js</span></code> file itself has no hardcoded credentials — that's expected. But the scanner found the <code>apiKey</code> somewhere in it. The real question is whether this is a <strong>subscription/agent key</strong> (which is intentionally public) or something else. Let me check how it's initialized on the actual site.</p>
+      <hr class="msg-divider">
+      <p><strong>This is a false positive.</strong> Here's the full picture:</p>
+      <p>The "exposed credential" is the <span class="redacted">&lt;redacted&gt;</span> <strong>subscription key</strong> (agent key). It's called in the site's JS as:</p>
+      <pre><code>})(<span class="st">'&lt;redacted-uuid&gt;'</span>);</code></pre>
+      <p>This is <strong>intentionally public</strong> by design:</p>
+      <ol>
+        <li><strong>It's not a secret</strong> — the <span class="redacted">&lt;redacted&gt;</span> agent/subscription key is analogous to a Google Analytics tracking ID. It identifies which account to send behavioral analytics to. The vendor's own docs expect it to live in client-side JS.</li>
+        <li><strong>It's already in the CDN URL</strong> — the same GUID appears in the script's URL path, so it's doubly public just from the <code>&lt;script&gt;</code> tag.</li>
+        <li><strong>It can't access the management API</strong> — the REST API (which does expose sensitive analytics data) requires a separate Integration API key generated in the vendor UI. The agent key alone grants no read/write access to the account.</li>
+      </ol>
+      <p>The <code>[REDACTED]</code> in the report is PRISM Scout masking the value for display, not something the site is hiding. The value is fully visible on the page.</p>
+      <div class="outcome">
+        <strong>What this means for the scanner:</strong> the secret detector is triggering on the <code>apiKey</code> variable name pattern in the vendor's initialization snippet and classifying it as a generic secret. It should be tuned to recognize these subscription key patterns (UUID-format values passed to third-party loader functions) and downgrade or suppress them. Worth filing as a false-positive reduction task.
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-label">Phase 2 — Brainstorming the Fix</div>
+
+  <!-- Human 2 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Can you research ways for the tool to verify false positives for something like <code>apiKey</code>? Maybe it gets sent to the LLM to independently verify before deciding if it is concern-worthy?</p>
+    </div>
+  </div>
+
+  <!-- Claude 2 -->
+  <div class="msg msg-claude">
+    <div class="tools">
+      <span class="tool-chip skill-chip"><span class="tool-icon">⚡</span> Skill: superpowers:brainstorming</span>
+      <span class="tool-chip"><span class="tool-icon">↳</span> Read <strong>4</strong> files</span>
+    </div>
+    <div class="msg-body">
+      <p>Good context gathered. I now understand the full pipeline well.</p>
+      <p>The <code>Generic Secret Var</code> pattern is the culprit — it's a broad catch-all (<code>apiKey = "..."</code>) that inevitably hits public/intentional keys. The more specific patterns (AWS <code>AKIA</code> prefix, OpenAI <code>sk-</code>, Stripe <code>sk_live_</code>) are rarely false positives.</p>
+      <hr class="msg-divider">
+      <div class="qa-label">Question 1 of 5</div>
+      <p><strong>Should false-positive verification apply broadly to all secret patterns, or only to the noisy catch-all (<code>Generic Secret Var</code>)?</strong></p>
+      <p>My instinct is to scope it narrowly — patterns like <code>AWS Access Key</code>, <code>OpenAI API Key</code>, <code>GitHub Token</code> are almost never wrong, while <code>Generic Secret Var</code> is inherently fuzzy. Targeting just the fuzzy pattern keeps the change focused.</p>
+    </div>
+  </div>
+
+  <!-- Human 3 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Targeting the fuzzy patterns sounds like the smart move in this case.</p>
+    </div>
+  </div>
+
+  <!-- Claude 3 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <div class="qa-label">Question 2 of 5</div>
+      <p><strong>Should false-positive verification work even when no LLM is configured?</strong></p>
+      <p>Right now, if <code>LLM_BACKEND</code> isn't set, Phase 5 scoring is skipped entirely. We could build a purely deterministic layer (CDN allowlists, UUID detection, variable name analysis) that always runs, and optionally layer LLM verification on top. Or we could make it LLM-only and just skip verification when no LLM is available.</p>
+    </div>
+  </div>
+
+  <!-- Human 4 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>For now, LLM only. No unnecessary complexity, and I'll always tie in a local LLM.</p>
+    </div>
+  </div>
+
+  <!-- Claude 4 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <div class="qa-label">Question 3 of 5</div>
+      <p><strong>Where in the pipeline should verification happen?</strong> There are two natural spots:</p>
+      <ul>
+        <li><strong>At detection time</strong> (inside <code>secret_detector.run()</code>) — each fuzzy match gets verified before it becomes a <code>Finding</code>. The scanner itself becomes "smart" and self-filters.</li>
+        <li><strong>As a new Phase between analysis and scoring</strong> — secret findings accumulate normally, then a dedicated verification step reviews fuzzy ones before Phase 5 scoring sees them.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Human 5 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Let's add a verification step. As I continue to test, I will find more things that could benefit from it.</p>
+    </div>
+  </div>
+
+  <!-- Claude 5 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <div class="qa-label">Question 4 of 5</div>
+      <p><strong>What should happen to a finding the LLM determines is a false positive — should it be dropped entirely from the report, or kept but downgraded/flagged?</strong></p>
+    </div>
+  </div>
+
+  <!-- Human 6 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>If the verification concludes it's purely intentional, it could maybe include it as part of a 'tech stack' finding, but should not count towards an increased vulnerability score.</p>
+    </div>
+  </div>
+
+  <!-- Claude 6 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <div class="qa-label">Question 5 of 5</div>
+      <p><strong>Should the LLM verify fuzzy findings one at a time, or in a single batch call?</strong></p>
+      <p>Batching is faster and cheaper, but per-finding calls give the LLM more focused context and makes it easier to add per-finding reasoning to the output.</p>
+    </div>
+  </div>
+
+  <!-- Human 7 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Let's go 'per-finding'. We want to be good, not fast.</p>
+    </div>
+  </div>
+
+  <div class="phase-label">Phase 3 — Approach Selection</div>
+
+  <!-- Claude 7 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <p>Perfect. I have everything I need. Here are three approaches:</p>
+      <div class="options">
+        <div class="option-card recommended">
+          <div class="option-title">Option A — Standalone <code>verifier.py</code> module <span class="rec-badge">Recommended</span></div>
+          <p>A new <code>prism_scout/agent/verifier.py</code> with a focused <code>verify_secret_finding(finding, llm)</code> async function. The orchestrator gets a new Phase 4.5 that loops over fuzzy findings and calls the verifier per-finding. False positives are reclassified in-place to INFO tech-stack findings. <code>secret_detector.py</code> gets a <code>FUZZY_PATTERNS</code> constant that controls which pattern names route to verification — easy to extend later.</p>
+          <div class="option-tradeoffs"><em>Trade-offs:</em> Clean separation of concerns. Verification lives in the agent layer (where the LLM lives), not the scanner layer. Extensible — any future scanner can tag findings for verification by name.</div>
+        </div>
+        <div class="option-card">
+          <div class="option-title">Option B — Verification as a new scanner in the registry</div>
+          <p>Add a <code>verifier</code> scanner that runs in Phase 2 alongside the other analysis scanners, but only after <code>secret_detector</code> completes. It mutates findings in <code>ctx.findings</code> directly.</p>
+          <div class="option-tradeoffs"><em>Trade-offs:</em> Fits the existing pattern but requires serial ordering within Phase 2 (which is currently fully parallel). Mutation of shared context mid-phase is fragile.</div>
+        </div>
+        <div class="option-card">
+          <div class="option-title">Option C — Fold verification into the Phase 5 LLM scoring prompt</div>
+          <p>Extend <code>RISK_SCORE_PROMPT</code> to also flag findings it considers false positives and suggest reclassifications.</p>
+          <div class="option-tradeoffs"><em>Trade-offs:</em> Zero new infrastructure, but mixes two responsibilities into one prompt (scoring vs. verification). Per-finding focus is lost since all findings land in one call.</div>
+        </div>
+      </div>
+      <p><strong>My recommendation is Option A.</strong> It keeps the LLM agent layer cohesive, the verification logic is isolated and testable, and <code>FUZZY_PATTERNS</code> gives you a clean extension point as you find more patterns that need this treatment.</p>
+    </div>
+  </div>
+
+  <!-- Human 8 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Option A, I agree with you here. The separate verification layer will be useful later, I just know it.</p>
+    </div>
+  </div>
+
+  <div class="phase-label">Phase 4 — Design Review</div>
+
+  <!-- Claude 8 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <p><strong>Design — Section 1: Architecture &amp; Data Flow</strong></p>
+      <p>The pipeline gains a new <strong>Phase 4.5: Secret Verification</strong> between subscan deduplication and LLM scoring:</p>
+      <div class="pipeline">
+        <span class="pipeline-phase pipeline-existing">Phase 4 → deduplication</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-phase pipeline-new">Phase 4.5 → secret verification</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-phase pipeline-existing">Phase 5 → LLM risk scoring</span>
+      </div>
+      <p><code>secret_detector.py</code> exports a <code>FUZZY_PATTERNS</code> set — initially just <code>{"Generic Secret Var"}</code>. Any finding whose title contains one of these pattern names is a candidate for verification.</p>
+      <p>The new <code>prism_scout/agent/verifier.py</code> exposes one public coroutine:</p>
+      <pre><code><span class="kw">async</span> <span class="kw">def</span> <span class="fn">verify_secret_finding</span>(finding: <span class="nb">Finding</span>, llm: <span class="nb">LLMClient</span>) -> <span class="nb">Finding</span></code></pre>
+      <p>It sends a focused prompt to the LLM with the finding's pattern name, masked value, file URL, and context snippet. The LLM returns structured JSON:</p>
+      <pre><code>{
+  <span class="st">"is_intentional_public_key"</span>: <span class="kw">true</span>,
+  <span class="st">"service_name"</span>: <span class="st">"&lt;redacted&gt; Analytics"</span>,
+  <span class="st">"reasoning"</span>: <span class="st">"..."</span>
+}</code></pre>
+      <p>If <code>is_intentional_public_key</code> is <code>true</code>, the verifier reclassifies the finding in-place: <code>category → TECH</code>, <code>severity → INFO</code>, title becomes <code>"Third-Party Tracking: &lt;service&gt;"</code>. If <code>false</code>, the finding is returned unchanged (remains CRITICAL).</p>
+      <p>The orchestrator loops through fuzzy findings sequentially, skips verification if <code>llm.is_available</code> is <code>False</code>, and logs each decision.</p>
+    </div>
+  </div>
+
+  <!-- Human 9 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>This approach looks perfect.</p>
+    </div>
+  </div>
+
+  <!-- Claude 9 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <p><strong>Design — Section 2: Verification Prompt</strong></p>
+      <p>A new <code>SECRET_VERIFICATION_PROMPT</code> in <code>prompts.py</code>. The LLM receives all the context needed to make a confident judgment:</p>
+      <pre><code>You are reviewing a potential credential exposure found in
+client-side JavaScript.
+
+Finding details:
+- Pattern matched: {pattern_name}
+- Code context: {context}
+- File URL: {file_path}
+- Masked value: {masked_value}
+
+Determine whether this is an intentionally public client-side
+key or a genuinely sensitive credential that should not be
+exposed.
+
+Intentionally public keys are designed to be in client-side
+code — examples: <span class="cm">[vendor]</span> agent keys, Google Analytics IDs,
+Mixpanel project tokens, Segment write keys, Intercom app IDs.
+
+Genuinely sensitive credentials include: secret API keys,
+service account tokens, database passwords, private keys.
+
+Output JSON only, no prose:
+{
+  <span class="st">"is_intentional_public_key"</span>: &lt;true|false&gt;,
+  <span class="st">"service_name"</span>: <span class="st">"&lt;service name, or null&gt;"</span>,
+  <span class="st">"reasoning"</span>: <span class="st">"&lt;one sentence&gt;"</span>
+}</code></pre>
+      <p>The <code>context</code> field passes the code snippet that <code>secret_detector</code> already captures — giving the LLM the variable name and surrounding code.</p>
+    </div>
+  </div>
+
+  <!-- Human 10 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>This will be fine. I'll be using a local LLM, so exposure isn't really a concern. I just need the LLM to know where to look and what to verify.</p>
+    </div>
+  </div>
+
+  <!-- Claude 10 -->
+  <div class="msg msg-claude">
+    <div class="msg-body">
+      <p>Noted — and since it's a local LLM we can pass the unmasked context snippet for better accuracy. The prompt just needs to be clear and directive, not defensive about exposure.</p>
+      <hr class="msg-divider">
+      <p><strong>Design — Section 3: Extension Point</strong></p>
+      <p><code>FUZZY_PATTERNS</code> in <code>secret_detector.py</code> is the single control surface for routing findings to verification:</p>
+      <pre><code><span class="cm"># Any pattern name listed here is routed through Phase 4.5.</span>
+<span class="nb">FUZZY_PATTERNS</span>: <span class="nb">set</span>[<span class="nb">str</span>] = {
+    <span class="st">"Generic Secret Var"</span>,
+}</code></pre>
+      <p>Any future pattern added here automatically gets the verification treatment in Phase 4.5 — no orchestrator changes needed.</p>
+      <div class="outcome">
+        <strong>One deliberate constraint:</strong> verification is skipped when the LLM is unavailable. The finding stays CRITICAL rather than being silently dropped — better to over-report than to miss a real credential because the LLM wasn't configured.
+      </div>
+      <p>That covers the full design. Ready to write the spec doc and move to implementation planning?</p>
+    </div>
+  </div>
+
+  <!-- Human 11 -->
+  <div class="msg msg-human">
+    <div class="msg-header"><span class="dot"></span>You</div>
+    <div class="msg-body">
+      <p>Let's do it.</p>
+    </div>
+  </div>
+
+  <div class="phase-label">Outcome</div>
+
+  <!-- Claude final -->
+  <div class="msg msg-claude">
+    <div class="tools">
+      <span class="tool-chip"><span class="tool-icon">↳</span> Write <code>docs/superpowers/specs/2026-03-26-secret-verification-phase-design.md</code></span>
+      <span class="tool-chip"><span class="tool-icon">↳</span> git commit <code>aad752f</code></span>
+    </div>
+    <div class="msg-body">
+      <p>Spec written and committed to <code>docs/superpowers/specs/2026-03-26-secret-verification-phase-design.md</code>. Please review it and let me know if you want to make any changes before we start writing out the implementation plan.</p>
+    </div>
+  </div>
+
+</div><!-- /session -->
+
+<footer>
+  <p>PRISM Scout &mdash; <a href="https://github.com/JGreenInfoTech/prism-scout" target="_blank">github.com/JGreenInfoTech/prism-scout</a></p>
+  <p style="margin-top:8px;">Session log &mdash; names, domains, and API identifiers redacted for privacy.</p>
+</footer>
+
+</body>
+</html>
